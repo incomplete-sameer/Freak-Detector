@@ -123,6 +123,8 @@ NOSE = 1
 
 INDEX_TIP = 8
 INDEX_PIP = 6
+MIDDLE_TIP = 12
+MIDDLE_PIP = 10
 WRIST = 0
 
 # ---------------------------
@@ -135,7 +137,8 @@ def main():
     for filename in GIF_FILENAMES:
         try:
             frames = load_gif_frames(ASSETS_DIR / filename)
-        except:
+        except Exception as e:
+            print(f"Warning: could not load {filename}: {e}")
             frames = [np.zeros((GIF_H,GIF_W,3),dtype=np.uint8)]
         gif_frames_list.append(frames)
         gif_lengths.append(len(frames))
@@ -178,8 +181,11 @@ def main():
     cap = cv2.VideoCapture(0)
     cap.set(3, CAM_W)
     cap.set(4, CAM_H)
+    if not cap.isOpened():
+        raise SystemExit("Could not open the camera. Close other apps using it, or try cv2.VideoCapture(1).")
 
     frame_count=0
+    last_ts = 0
     nose_history = deque(maxlen=NOD_HISTORY)
     gesture_history = deque(maxlen=GESTURE_HISTORY_LEN)
 
@@ -199,7 +205,9 @@ def main():
                 # Use tasks API: wrap outputs into a `results` object that mimics
                 # the old `mp.solutions` attributes used later in the code.
                 image = mp.Image(mp.ImageFormat.SRGB, rgb)
-                ts = int(time.time() * 1000)
+                # MediaPipe rejects timestamps that do not strictly increase.
+                ts = max(last_ts + 1, int(time.time() * 1000))
+                last_ts = ts
                 face_result = face_landmarker.detect_for_video(image, ts)
                 hand_result = hand_landmarker.detect_for_video(image, ts)
 
@@ -286,7 +294,13 @@ def main():
                 if not hand: continue
                 tip = hand[INDEX_TIP]
                 pip = hand[INDEX_PIP]
-                if (tip.y - pip.y) < INDEX_UP_Y_MARGIN:
+                # Middle finger must be curled, otherwise any open hand counts.
+                wrist = (hand[WRIST].x, hand[WRIST].y)
+                middle_curled = (
+                    dist((hand[MIDDLE_TIP].x, hand[MIDDLE_TIP].y), wrist)
+                    < dist((hand[MIDDLE_PIP].x, hand[MIDDLE_PIP].y), wrist)
+                )
+                if (tip.y - pip.y) < INDEX_UP_Y_MARGIN and middle_curled:
                     gesture="idea"
 
         # THINKING
