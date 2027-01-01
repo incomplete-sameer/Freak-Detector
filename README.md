@@ -21,6 +21,9 @@ This project is built in Python using **OpenCV**, **MediaPipe**, **NumPy**, and 
 Freak-Detector/
 │
 ├── freak_detector.py
+├── index.html
+├── netlify.toml
+├── web/
 ├── README.md
 ├── assets/
 │   ├── models/
@@ -35,7 +38,19 @@ Freak-Detector/
 │   └── rubbing_hands.gif
 ```
 
-## 📦 Requirements
+## 🌐 Web version
+
+`index.html` is a browser version of the same detector, built for Netlify. It uses MediaPipe's JavaScript library (loaded from jsDelivr) with the visitor's webcam. Detection runs in the browser and no video is uploaded.
+
+To run it locally, serve the folder and open http://localhost:8000:
+
+```bash
+python -m http.server 8000
+```
+
+The rules live in `web/gestures.js` and the page logic in `web/app.js`.
+
+## 📦 Requirements (desktop version)
 
 Make sure you have **Python 3.8+** installed.
 
